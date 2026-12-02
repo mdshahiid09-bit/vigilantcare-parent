@@ -2,6 +2,13 @@ package com.vigilantcare.android.ui.screens
 
 import android.app.TimePickerDialog
 import android.graphics.BitmapFactory
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -343,6 +350,37 @@ fun ParentDashboardScreen(
                                 .fillMaxWidth()
                                 .height(320.dp)
                         )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = {
+                                    val saved = saveBitmapToGallery(context, snapBitmap)
+                                    Toast.makeText(
+                                        context,
+                                        if (saved) "Saved to Gallery (Pictures/VigilantCare)" else "Failed to save image",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Save to Gallery", maxLines = 1, softWrap = false)
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.clearScreenSnapshot(activeChild.deviceId) },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Clear", maxLines = 1, softWrap = false)
+                            }
+                        }
                     }
                 }
             }
@@ -644,5 +682,33 @@ private fun ActionTileButton(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
             }
         }
+    }
+}
+
+
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap): Boolean {
+    return try {
+        val filename = "VigilantCare_${System.currentTimeMillis()}.jpg"
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VigilantCare")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        resolver.openOutputStream(uri)?.use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        }
+        true
+    } catch (_: Exception) {
+        false
     }
 }

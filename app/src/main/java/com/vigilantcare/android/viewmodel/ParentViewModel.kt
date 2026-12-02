@@ -328,6 +328,19 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
             }
     }
 
+    fun clearScreenSnapshot(deviceId: String) {
+        val parentUid = auth.currentUser?.uid ?: return
+        db.child("parents").child(parentUid).child("children").child(deviceId)
+            .updateChildren(
+                mapOf(
+                    "lastSnapshotBase64" to "",
+                    "lastSnapshotAt" to 0L
+                )
+            ).addOnSuccessListener {
+                _statusBanner.value = "Screen snapshot cleared."
+            }
+    }
+
     fun clearBanner() {
         _statusBanner.value = null
     }
