@@ -119,10 +119,11 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     val commands = ChildCommandState(
                         lockScreen = cmdSnap.child("lockScreen").getValue(Boolean::class.java) ?: false,
                         kioskFreeze = cmdSnap.child("kioskFreeze").getValue(Boolean::class.java) ?: false,
+                        kioskMessage = cmdSnap.child("kioskMessage").getValue(String::class.java)
+                            ?: "Device is locked by your Parent. Complete your tasks to unlock.",
                         playSiren = cmdSnap.child("playSiren").getValue(Boolean::class.java) ?: false,
                         wifiDisabled = cmdSnap.child("wifiDisabled").getValue(Boolean::class.java) ?: false,
-                        rebootRequested = cmdSnap.child("rebootRequested").getValue(Long::class.java) ?: 0L,
-                        shutdownRequested = cmdSnap.child("shutdownRequested").getValue(Long::class.java) ?: 0L,
+                        mobileDataDisabled = cmdSnap.child("mobileDataDisabled").getValue(Boolean::class.java) ?: false,
                         lastExecutedAck = cmdSnap.child("lastExecutedAck").getValue(String::class.java) ?: ""
                     )
 
@@ -162,6 +163,8 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                             longitude = childSnap.child("longitude").getValue(Double::class.java) ?: 0.0,
                             locationAddress = childSnap.child("locationAddress").getValue(String::class.java) ?: "Waiting for GPS...",
                             locationUpdatedAt = childSnap.child("locationUpdatedAt").getValue(Long::class.java) ?: 0L,
+                            lastSnapshotBase64 = childSnap.child("lastSnapshotBase64").getValue(String::class.java) ?: "",
+                            lastSnapshotAt = childSnap.child("lastSnapshotAt").getValue(Long::class.java) ?: 0L,
                             commands = commands,
                             schedule = schedule,
                             geofence = geofence,
@@ -215,7 +218,6 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     return@addOnSuccessListener
                 }
 
-                // 1. Link child_devices node so Child app detects Parent immediately
                 db.child("child_devices").child(deviceId).updateChildren(
                     mapOf(
                         "boundParentUid" to parent.uid,
@@ -224,7 +226,6 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 )
 
-                // 2. Register child under parent node
                 db.child("parents").child(parent.uid).child("children").child(deviceId).updateChildren(
                     mapOf(
                         "deviceId" to deviceId,
@@ -254,6 +255,15 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
         val parentUid = auth.currentUser?.uid ?: return
         db.child("parents").child(parentUid).child("children").child(deviceId)
             .child("commands").child(key).setValue(value)
+            .addOnSuccessListener {
+                _statusBanner.value = feedback
+            }
+    }
+
+    fun sendCommandBatch(deviceId: String, updates: Map<String, Any>, feedback: String) {
+        val parentUid = auth.currentUser?.uid ?: return
+        db.child("parents").child(parentUid).child("children").child(deviceId)
+            .child("commands").updateChildren(updates)
             .addOnSuccessListener {
                 _statusBanner.value = feedback
             }

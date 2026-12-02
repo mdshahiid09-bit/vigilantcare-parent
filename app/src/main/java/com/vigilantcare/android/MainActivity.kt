@@ -48,13 +48,11 @@ fun VigilantCareAppRoot(vm: ParentViewModel = viewModel()) {
     var authLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
 
-    // 1. Global Full-Screen Maintenance Mode controlled by Web Admin Panel
     if (maintenance.enabled) {
         FullScreenMaintenanceOverlay(maintenance)
         return
     }
 
-    // 2. Google Sign-In
     val webClientId = remember {
         val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
         if (id != 0) context.getString(id) else ""

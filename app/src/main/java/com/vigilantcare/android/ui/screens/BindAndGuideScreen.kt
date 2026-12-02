@@ -81,7 +81,7 @@ fun ParentBindAndGuideScreen(
                         } else {
                             Icon(Icons.Rounded.Link, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Connect Code")
+                            Text("Connect", maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -100,13 +100,12 @@ fun ParentBindAndGuideScreen(
                     ) {
                         Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Scan QR")
+                        Text("Scan QR", maxLines = 1, softWrap = false)
                     }
                 }
             }
         }
 
-        // Connected Children Management List
         if (children.isNotEmpty()) {
             Text("Linked Child Devices (${children.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             children.forEach { child ->
@@ -118,7 +117,7 @@ fun ParentBindAndGuideScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(child.childName, fontWeight = FontWeight.Bold)
                             Text("${child.deviceModel} • ${child.childEmail}", style = MaterialTheme.typography.bodySmall)
                         }
@@ -131,20 +130,6 @@ fun ParentBindAndGuideScreen(
                         }
                     }
                 }
-            }
-        }
-
-        // Quick Setup Guide Card
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Child Device Setup Checklist", fontWeight = FontWeight.Bold)
-                Text("1. Install SafeOrbit on child's phone and sign in with Google.", style = MaterialTheme.typography.bodySmall)
-                Text("2. Tap Eye icon to reveal 8-digit code or show QR code.", style = MaterialTheme.typography.bodySmall)
-                Text("3. Enable Shizuku + Auto-Grant All, Device Admin & Accessibility.", style = MaterialTheme.typography.bodySmall)
             }
         }
 

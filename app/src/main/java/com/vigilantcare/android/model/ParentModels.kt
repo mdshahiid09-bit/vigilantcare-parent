@@ -9,10 +9,10 @@ data class MaintenanceState(
 data class ChildCommandState(
     val lockScreen: Boolean = false,
     val kioskFreeze: Boolean = false,
+    val kioskMessage: String = "Device is locked by your Parent. Complete your tasks to unlock.",
     val playSiren: Boolean = false,
     val wifiDisabled: Boolean = false,
-    val rebootRequested: Long = 0L,
-    val shutdownRequested: Long = 0L,
+    val mobileDataDisabled: Boolean = false,
     val lastExecutedAck: String = ""
 )
 
@@ -65,6 +65,8 @@ data class ChildDeviceModel(
     val longitude: Double = 0.0,
     val locationAddress: String = "Waiting for GPS...",
     val locationUpdatedAt: Long = 0L,
+    val lastSnapshotBase64: String = "",
+    val lastSnapshotAt: Long = 0L,
     val commands: ChildCommandState = ChildCommandState(),
     val schedule: ChildScheduleState = ChildScheduleState(),
     val geofence: GeofenceConfig = GeofenceConfig(),

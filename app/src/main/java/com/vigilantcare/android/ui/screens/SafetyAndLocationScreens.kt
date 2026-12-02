@@ -62,7 +62,7 @@ fun ParentSafetyAlertsScreen(viewModel: ParentViewModel) {
                 FilterChip(
                     selected = filterTab == tab,
                     onClick = { filterTab = tab },
-                    label = { Text(tab) }
+                    label = { Text(tab, maxLines = 1, softWrap = false) }
                 )
             }
         }
@@ -89,8 +89,8 @@ fun ParentSafetyAlertsScreen(viewModel: ParentViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(log.title, fontWeight = FontWeight.Bold)
-                                Text(timeStr, style = MaterialTheme.typography.labelSmall)
+                                Text(log.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(end = 6.dp))
+                                Text(timeStr, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                             }
                             Text(log.detail, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -132,9 +132,29 @@ fun ParentLocationGeofenceScreen(viewModel: ParentViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Live GPS & Safe Zone Geofence", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Live GPS & Safe Zone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            FilledTonalButton(
+                onClick = {
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "gpsRefreshRequested",
+                        System.currentTimeMillis(),
+                        "Requesting fresh GPS coordinates..."
+                    )
+                },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Refresh GPS", maxLines = 1, softWrap = false)
+            }
+        }
 
-        // Live GPS Card
         Card(
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)),
@@ -171,7 +191,6 @@ fun ParentLocationGeofenceScreen(viewModel: ParentViewModel) {
             }
         }
 
-        // Geofence Safe Zone Card
         Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -179,7 +198,7 @@ fun ParentLocationGeofenceScreen(viewModel: ParentViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text("Safe Zone Geofence", fontWeight = FontWeight.Bold)
                         Text("Alert when child leaves designated radius", style = MaterialTheme.typography.bodySmall)
                     }
@@ -235,7 +254,7 @@ fun ParentLocationGeofenceScreen(viewModel: ParentViewModel) {
                 ) {
                     Icon(Icons.Rounded.MyLocation, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Set Child's Current Spot as Safe Zone Center")
+                    Text("Set Current Spot as Safe Zone Center")
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,7 +267,7 @@ fun ParentLocationGeofenceScreen(viewModel: ParentViewModel) {
                                     activeChild.geofence.copy(radiusMeters = rad)
                                 )
                             },
-                            label = { Text(label) }
+                            label = { Text(label, maxLines = 1, softWrap = false) }
                         )
                     }
                 }
