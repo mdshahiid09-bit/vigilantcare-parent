@@ -289,12 +289,12 @@ private fun DeviceTelemetryCard(child: ChildDeviceModel) {
                 )
                 AssistChip(
                     onClick = {},
-                    label = { Text(if (child.shizukuActive) "Shizuku ON" else "Shizuku OFF") },
+                    label = { Text(if (child.shizukuActive) "Shizuku ON" else "Shizuku OFF", maxLines = 1, softWrap = false) },
                     leadingIcon = { Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
                 AssistChip(
                     onClick = {},
-                    label = { Text(if (child.adminActive) "Admin ON" else "Admin OFF") },
+                    label = { Text(if (child.adminActive) "Admin ON" else "Admin OFF", maxLines = 1, softWrap = false) },
                     leadingIcon = { Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }

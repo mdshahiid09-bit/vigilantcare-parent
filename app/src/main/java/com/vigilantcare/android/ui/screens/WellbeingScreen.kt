@@ -97,7 +97,7 @@ fun ParentWellbeingScreen(viewModel: ParentViewModel) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(app.appName, fontWeight = FontWeight.Bold)
                                     Text(
                                         text = "Used Today: ${app.usedTodayMinutes} min" +
@@ -106,18 +106,18 @@ fun ParentWellbeingScreen(viewModel: ParentViewModel) {
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = if (app.blocked) "Blocked" else "Allowed",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (app.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Switch(
                                         checked = app.blocked,
                                         onCheckedChange = { isBlocked ->
                                             viewModel.setAppBlocked(activeChild.deviceId, app.key, isBlocked)
                                         }
+                                    )
+                                    Text(
+                                        text = if (app.blocked) "Blocked" else "Allowed",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        color = if (app.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
                                     )
                                 }
                             }
