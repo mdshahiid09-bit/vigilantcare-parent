@@ -1,15 +1,15 @@
 package com.vigilantcare.android.ui.screens
 
 import android.app.TimePickerDialog
-import android.graphics.BitmapFactory
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import android.util.Base64
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vigilantcare.android.model.ChildDeviceModel
 import com.vigilantcare.android.viewmodel.ParentViewModel
@@ -47,6 +48,7 @@ fun ParentDashboardScreen(
 
     var showPinDialog by remember { mutableStateOf(false) }
     var showKioskDialog by remember { mutableStateOf(false) }
+    var showPopupDialog by remember { mutableStateOf(false) }
 
     if (activeChild == null) {
         Box(
@@ -88,34 +90,9 @@ fun ParentDashboardScreen(
     }
 
     if (showPinDialog) {
-        PinAndLockManagerDialog(
+        SafeOrbitPinDialog(
             childName = activeChild.childName,
             onDismiss = { showPinDialog = false },
-            onSetDevicePin = { newPin, oldPin ->
-                viewModel.sendCommandBatch(
-                    activeChild.deviceId,
-                    mapOf(
-                        "pinActionRequested" to System.currentTimeMillis(),
-                        "pinActionType" to "SET_DEVICE_PIN",
-                        "newPinValue" to newPin,
-                        "oldPinValue" to oldPin
-                    ),
-                    "Set Device Lock PIN command sent!"
-                )
-                showPinDialog = false
-            },
-            onClearDevicePin = { oldPin ->
-                viewModel.sendCommandBatch(
-                    activeChild.deviceId,
-                    mapOf(
-                        "pinActionRequested" to System.currentTimeMillis(),
-                        "pinActionType" to "CLEAR_DEVICE_PIN",
-                        "oldPinValue" to oldPin
-                    ),
-                    "Clear Device Lock PIN command sent!"
-                )
-                showPinDialog = false
-            },
             onResetAppPin = { newAppPin ->
                 viewModel.sendCommandBatch(
                     activeChild.deviceId,
@@ -124,9 +101,56 @@ fun ParentDashboardScreen(
                         "pinActionType" to "RESET_APP_PIN",
                         "newPinValue" to newAppPin
                     ),
-                    "SafeOrbit App PIN reset command sent!"
+                    if (newAppPin.isNotBlank()) "SafeOrbit App PIN updated!" else "SafeOrbit App PIN removed!"
                 )
                 showPinDialog = false
+            }
+        )
+    }
+
+    if (showPopupDialog) {
+        var popupInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showPopupDialog = false },
+            title = { Text("Send Instant Popup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Shows an urgent popup with sound on child's screen until they tap OK.")
+                    OutlinedTextField(
+                        value = popupInput,
+                        onValueChange = { popupInput = it },
+                        label = { Text("Message (e.g. Call me right now)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (activeChild.commands.lastPopupAck.isNotEmpty()) {
+                        Text(
+                            text = "Last Receipt: ${activeChild.commands.lastPopupAck}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.sendCommandBatch(
+                            activeChild.deviceId,
+                            mapOf(
+                                "popupMessageRequested" to System.currentTimeMillis(),
+                                "popupMessageText" to popupInput.trim()
+                            ),
+                            "Instant Popup sent to ${activeChild.childName}!"
+                        )
+                        showPopupDialog = false
+                    },
+                    enabled = popupInput.isNotBlank()
+                ) {
+                    Text("Send Now")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPopupDialog = false }) { Text("Cancel") }
             }
         )
     }
@@ -227,7 +251,7 @@ fun ParentDashboardScreen(
             )
         }
 
-        // Row 2: Permanent Kiosk Freeze & PIN/Password Manager
+        // Row 2: Kiosk Freeze & SafeOrbit PIN
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             ActionTileButton(
                 title = if (activeChild.commands.kioskFreeze) "Unfreeze Phone" else "Kiosk Freeze",
@@ -253,7 +277,7 @@ fun ParentDashboardScreen(
             )
         }
 
-        // Row 3: Wi-Fi ON/OFF & Mobile Data ON/OFF
+        // Row 3: Wi-Fi & Mobile Data
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             ActionTileButton(
                 title = if (activeChild.commands.wifiDisabled) "Enable Wi-Fi" else "Disable Wi-Fi",
@@ -308,7 +332,7 @@ fun ParentDashboardScreen(
                 }
             )
             ActionTileButton(
-                title = "Screen Snapshot",
+                title = "Screen Snaps",
                 subtitle = "Capture View",
                 icon = Icons.Rounded.Screenshot,
                 active = false,
@@ -324,7 +348,7 @@ fun ParentDashboardScreen(
             )
         }
 
-        // Display Latest Captured Screen Snapshot if available
+        // Captured Screen Snapshot Viewer with Save & Clear
         if (activeChild.lastSnapshotBase64.isNotEmpty()) {
             val snapBitmap = remember(activeChild.lastSnapshotBase64) {
                 try {
@@ -339,7 +363,7 @@ fun ParentDashboardScreen(
                     Column(
                         modifier = Modifier.padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val snapTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date(activeChild.lastSnapshotAt))
                         Text("Latest Child Screen Snapshot ($snapTime)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -383,6 +407,143 @@ fun ParentDashboardScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // v3.0 Advanced Controls
+        Text("Advanced Controls (v3.0)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            ActionTileButton(
+                title = "Silent to Ring",
+                subtitle = "Force Max Ring",
+                icon = Icons.Rounded.RingVolume,
+                active = false,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "silentToRingRequested",
+                        System.currentTimeMillis(),
+                        "Switching child phone to Max Ring volume!"
+                    )
+                }
+            )
+            ActionTileButton(
+                title = "Send Popup",
+                subtitle = if (activeChild.commands.lastPopupAck.isNotEmpty()) activeChild.commands.lastPopupAck else "Urgent Alert",
+                icon = Icons.Rounded.Campaign,
+                active = false,
+                modifier = Modifier.weight(1f),
+                onClick = { showPopupDialog = true }
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            val nextFlash = when (activeChild.commands.flashlightMode) {
+                "OFF" -> "ON"
+                "ON" -> "STROBE"
+                else -> "OFF"
+            }
+            ActionTileButton(
+                title = when (activeChild.commands.flashlightMode) {
+                    "ON" -> "Torch: ON"
+                    "STROBE" -> "Torch: Strobe"
+                    else -> "Flashlight"
+                },
+                subtitle = "Tap -> $nextFlash",
+                icon = if (activeChild.commands.flashlightMode == "OFF") Icons.Rounded.FlashlightOff else Icons.Rounded.FlashlightOn,
+                active = activeChild.commands.flashlightMode != "OFF",
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "flashlightMode",
+                        nextFlash,
+                        "Flashlight set to $nextFlash"
+                    )
+                }
+            )
+            ActionTileButton(
+                title = if (activeChild.commands.privateDnsBlocked) "DNS Block ON" else "Adult DNS Block",
+                subtitle = if (activeChild.commands.privateDnsBlocked) "AdGuard Family" else "System Filter",
+                icon = Icons.Rounded.Dns,
+                active = activeChild.commands.privateDnsBlocked,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val next = !activeChild.commands.privateDnsBlocked
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "privateDnsBlocked",
+                        next,
+                        if (next) "Family Private DNS Block Enabled!" else "Private DNS Block Disabled"
+                    )
+                }
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            ActionTileButton(
+                title = if (activeChild.commands.notificationMirrorEnabled) "Notif Mirror ON" else "Notif Mirror",
+                subtitle = "WhatsApp/Insta/SMS",
+                icon = Icons.Rounded.MarkChatUnread,
+                active = activeChild.commands.notificationMirrorEnabled,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val next = !activeChild.commands.notificationMirrorEnabled
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "notificationMirrorEnabled",
+                        next,
+                        if (next) "Live Notification Mirroring ON (check Safety tab)" else "Notification Mirroring OFF"
+                    )
+                }
+            )
+            ActionTileButton(
+                title = if (activeChild.commands.airplaneAntiTamperEnabled) "Airplane Lock ON" else "Airplane Shield",
+                subtitle = "Auto Disable Mode",
+                icon = Icons.Rounded.AirplanemodeActive,
+                active = activeChild.commands.airplaneAntiTamperEnabled,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val next = !activeChild.commands.airplaneAntiTamperEnabled
+                    viewModel.sendCommand(
+                        activeChild.deviceId,
+                        "airplaneAntiTamperEnabled",
+                        next,
+                        if (next) "Airplane Mode Anti-Tamper ON!" else "Airplane Mode Anti-Tamper OFF"
+                    )
+                }
+            )
+        }
+
+        // Settings & Factory Reset Anti-Tamper Toggle Card
+        Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text("Settings & Reset Anti-Tamper", fontWeight = FontWeight.Bold)
+                    Text(
+                        "Blocks Factory Reset, Uninstall & Force Stop in Settings",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Switch(
+                    checked = activeChild.commands.antiTamperEnabled,
+                    onCheckedChange = { enabled ->
+                        viewModel.sendCommand(
+                            activeChild.deviceId,
+                            "antiTamperEnabled",
+                            enabled,
+                            if (enabled) "Anti-Tamper Shield Enabled!" else "Anti-Tamper Shield Disabled"
+                        )
+                    }
+                )
             }
         }
 
@@ -432,7 +593,7 @@ fun ParentDashboardScreen(
             )
         }
 
-        // Bedtime / Study Lock Schedule Card with Custom Time Pickers
+        // Bedtime / Study Lock Schedule Card
         Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -522,11 +683,9 @@ fun ParentDashboardScreen(
 }
 
 @Composable
-private fun PinAndLockManagerDialog(
+private fun SafeOrbitPinDialog(
     childName: String,
     onDismiss: () -> Unit,
-    onSetDevicePin: (String, String) -> Unit,
-    onClearDevicePin: (String) -> Unit,
     onResetAppPin: (String) -> Unit
 ) {
     var newPin by remember { mutableStateOf("") }
@@ -537,7 +696,7 @@ private fun PinAndLockManagerDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Set a new 4-6 digit PIN for the SafeOrbit Child app, or leave blank to remove the app PIN.",
+                    "Set a new 4-6 digit PIN for the SafeOrbit Child app, or remove it.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedTextField(
@@ -667,13 +826,23 @@ private fun ActionTileButton(
                 tint = if (active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
             Column {
-                Text(title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
-
 
 private fun saveBitmapToGallery(context: Context, bitmap: Bitmap): Boolean {
     return try {

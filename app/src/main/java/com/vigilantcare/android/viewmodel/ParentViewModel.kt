@@ -124,6 +124,15 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                         playSiren = cmdSnap.child("playSiren").getValue(Boolean::class.java) ?: false,
                         wifiDisabled = cmdSnap.child("wifiDisabled").getValue(Boolean::class.java) ?: false,
                         mobileDataDisabled = cmdSnap.child("mobileDataDisabled").getValue(Boolean::class.java) ?: false,
+                        mediaMuted = cmdSnap.child("mediaMuted").getValue(Boolean::class.java) ?: false,
+                        studyDndEnabled = cmdSnap.child("studyDndEnabled").getValue(Boolean::class.java) ?: false,
+                        brightnessLevel = cmdSnap.child("brightnessLevel").getValue(Int::class.java) ?: 128,
+                        flashlightMode = cmdSnap.child("flashlightMode").getValue(String::class.java) ?: "OFF",
+                        privateDnsBlocked = cmdSnap.child("privateDnsBlocked").getValue(Boolean::class.java) ?: false,
+                        notificationMirrorEnabled = cmdSnap.child("notificationMirrorEnabled").getValue(Boolean::class.java) ?: false,
+                        antiTamperEnabled = cmdSnap.child("antiTamperEnabled").getValue(Boolean::class.java) ?: true,
+                        airplaneAntiTamperEnabled = cmdSnap.child("airplaneAntiTamperEnabled").getValue(Boolean::class.java) ?: false,
+                        lastPopupAck = cmdSnap.child("lastPopupAck").getValue(String::class.java) ?: "",
                         lastExecutedAck = cmdSnap.child("lastExecutedAck").getValue(String::class.java) ?: ""
                     )
 
@@ -269,6 +278,19 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
             }
     }
 
+    fun clearScreenSnapshot(deviceId: String) {
+        val parentUid = auth.currentUser?.uid ?: return
+        db.child("parents").child(parentUid).child("children").child(deviceId)
+            .updateChildren(
+                mapOf(
+                    "lastSnapshotBase64" to "",
+                    "lastSnapshotAt" to 0L
+                )
+            ).addOnSuccessListener {
+                _statusBanner.value = "Screen snapshot cleared."
+            }
+    }
+
     fun setAppBlocked(deviceId: String, appKey: String, blocked: Boolean) {
         val parentUid = auth.currentUser?.uid ?: return
         db.child("parents").child(parentUid).child("children").child(deviceId)
@@ -325,19 +347,6 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
         db.child("parents").child(parentUid).child("children").child(deviceId).removeValue()
             .addOnSuccessListener {
                 _statusBanner.value = "Child device unlinked."
-            }
-    }
-
-    fun clearScreenSnapshot(deviceId: String) {
-        val parentUid = auth.currentUser?.uid ?: return
-        db.child("parents").child(parentUid).child("children").child(deviceId)
-            .updateChildren(
-                mapOf(
-                    "lastSnapshotBase64" to "",
-                    "lastSnapshotAt" to 0L
-                )
-            ).addOnSuccessListener {
-                _statusBanner.value = "Screen snapshot cleared."
             }
     }
 
