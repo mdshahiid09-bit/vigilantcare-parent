@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.vigilantcare.android.model.ChildDeviceModel
 import com.vigilantcare.android.viewmodel.ParentViewModel
 
 @Composable
@@ -27,6 +28,7 @@ fun ParentBindAndGuideScreen(
     val currentUser by viewModel.currentUser.collectAsState()
 
     var codeInput by remember { mutableStateOf("") }
+    var childToDisconnect by remember { mutableStateOf<ChildDeviceModel?>(null) }
 
     val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val contents = result.contents
@@ -35,6 +37,33 @@ fun ParentBindAndGuideScreen(
                 onBoundNavigateDashboard()
             }
         }
+    }
+
+    childToDisconnect?.let { target ->
+        AlertDialog(
+            onDismissRequest = { childToDisconnect = null },
+            icon = { Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text("Disconnect Child Device?") },
+            text = {
+                Text("Are you sure you want to disconnect ${target.childName} (${target.deviceModel})? All remote controls and live tracking for this device will stop.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.removeChildDevice(target.deviceId)
+                        childToDisconnect = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Disconnect")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { childToDisconnect = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     Column(
@@ -119,12 +148,16 @@ fun ParentBindAndGuideScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(child.childName, fontWeight = FontWeight.Bold)
-                            Text("${child.deviceModel} • ${child.childEmail}", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = "${if (child.isActuallyOnline) "● Online" else "○ Offline"} • ${child.deviceModel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (child.isActuallyOnline) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        IconButton(onClick = { viewModel.removeChildDevice(child.deviceId) }) {
+                        IconButton(onClick = { childToDisconnect = child }) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Unlink Device",
+                                contentDescription = "Disconnect Device",
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }

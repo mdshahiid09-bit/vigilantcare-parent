@@ -72,4 +72,7 @@ data class ChildDeviceModel(
     val geofence: GeofenceConfig = GeofenceConfig(),
     val apps: List<ChildAppItem> = emptyList(),
     val logs: List<ActivityLogItem> = emptyList()
-)
+) {
+    val isActuallyOnline: Boolean
+        get() = online && (lastSeen == 0L || (System.currentTimeMillis() - lastSeen) < 60_000L)
+}

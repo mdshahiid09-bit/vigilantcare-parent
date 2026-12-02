@@ -184,7 +184,7 @@ fun ParentDashboardScreen(
                         label = { Text("${child.childName} (${child.deviceModel})", maxLines = 1, softWrap = false) },
                         leadingIcon = {
                             Icon(
-                                imageVector = if (child.online) Icons.Rounded.Circle else Icons.Rounded.RadioButtonUnchecked,
+                                imageVector = if (child.isActuallyOnline) Icons.Rounded.Circle else Icons.Rounded.RadioButtonUnchecked,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp)
                             )
@@ -244,7 +244,7 @@ fun ParentDashboardScreen(
                 }
             )
             ActionTileButton(
-                title = "PIN & Password",
+                title = "SafeOrbit PIN",
                 subtitle = "Set / Reset PIN",
                 icon = Icons.Rounded.Pin,
                 active = false,
@@ -530,47 +530,36 @@ private fun PinAndLockManagerDialog(
     onResetAppPin: (String) -> Unit
 ) {
     var newPin by remember { mutableStateOf("") }
-    var oldPin by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Manage PINs ($childName)") },
+        title = { Text("SafeOrbit App PIN ($childName)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Set a new 4-6 digit PIN for the SafeOrbit Child app, or leave blank to remove the app PIN.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 OutlinedTextField(
                     value = newPin,
                     onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) newPin = it },
-                    label = { Text("New 4-6 Digit PIN") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = oldPin,
-                    onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) oldPin = it },
-                    label = { Text("Current Phone PIN (if already set)") },
+                    label = { Text("New SafeOrbit App PIN (4-6 digits)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
-                    onClick = { if (newPin.length >= 4) onSetDevicePin(newPin, oldPin) },
+                    onClick = { onResetAppPin(newPin) },
                     enabled = newPin.length >= 4,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Set / Change Phone Screen PIN")
+                    Text("Set SafeOrbit App PIN")
                 }
                 OutlinedButton(
-                    onClick = { onClearDevicePin(oldPin) },
+                    onClick = { onResetAppPin("") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Remove Phone Screen PIN")
-                }
-                FilledTonalButton(
-                    onClick = { onResetAppPin(newPin) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (newPin.length >= 4) "Set SafeOrbit App PIN" else "Clear SafeOrbit App PIN")
+                    Text("Remove SafeOrbit App PIN")
                 }
             }
         },
@@ -604,10 +593,10 @@ private fun DeviceTelemetryCard(child: ChildDeviceModel) {
                 }
                 AssistChip(
                     onClick = {},
-                    label = { Text(if (child.online) "Online" else "Last: $lastSeenStr", maxLines = 1, softWrap = false) },
+                    label = { Text(if (child.isActuallyOnline) "Online" else "Offline • $lastSeenStr", maxLines = 1, softWrap = false) },
                     leadingIcon = {
                         Icon(
-                            imageVector = if (child.online) Icons.Rounded.Wifi else Icons.Rounded.CloudOff,
+                            imageVector = if (child.isActuallyOnline) Icons.Rounded.Wifi else Icons.Rounded.CloudOff,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
