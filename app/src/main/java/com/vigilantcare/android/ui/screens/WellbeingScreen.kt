@@ -69,7 +69,7 @@ fun formatUsageDuration(totalMinutes: Int): String {
 }
 
 @Composable
-fun (viewModel: ParentViewModel) {
+fun ParentAppsScreen(viewModel: ParentViewModel) {
     val children by viewModel.children.collectAsState()
     val selectedId by viewModel.selectedChildId.collectAsState()
     val activeChild = children.find { it.deviceId == selectedId } ?: children.firstOrNull()
@@ -386,7 +386,7 @@ private fun AppControlCard(
             if (app.dailyLimitMinutes > 0) {
                 val progress = (app.usedTodayMinutes.toFloat() / app.dailyLimitMinutes.toFloat()).coerceIn(0f, 1f)
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = progress,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp),
