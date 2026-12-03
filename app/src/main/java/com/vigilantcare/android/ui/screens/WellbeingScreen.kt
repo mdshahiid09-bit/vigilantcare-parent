@@ -69,7 +69,7 @@ fun formatUsageDuration(totalMinutes: Int): String {
 }
 
 @Composable
-fun ParentAppsScreen(viewModel: ParentViewModel) {
+fun ParentWellbeingScreen(viewModel: ParentViewModel) {
     val children by viewModel.children.collectAsState()
     val selectedId by viewModel.selectedChildId.collectAsState()
     val activeChild = children.find { it.deviceId == selectedId } ?: children.firstOrNull()

@@ -13,6 +13,15 @@ data class ChildCommandState(
     val playSiren: Boolean = false,
     val wifiDisabled: Boolean = false,
     val mobileDataDisabled: Boolean = false,
+    val mediaMuted: Boolean = false,
+    val studyDndEnabled: Boolean = false,
+    val brightnessLevel: Int = 128,
+    val flashlightMode: String = "OFF",
+    val privateDnsBlocked: Boolean = false,
+    val notificationMirrorEnabled: Boolean = false,
+    val antiTamperEnabled: Boolean = true,
+    val airplaneAntiTamperEnabled: Boolean = false,
+    val lastPopupAck: String = "",
     val lastExecutedAck: String = ""
 )
 
@@ -67,6 +76,10 @@ data class ChildDeviceModel(
     val locationUpdatedAt: Long = 0L,
     val lastSnapshotBase64: String = "",
     val lastSnapshotAt: Long = 0L,
+    val lastAudioBase64: String = "",
+    val lastAudioAt: Long = 0L,
+    val lastAudioDurationSec: Int = 15,
+    val recordingInProgress: Boolean = false,
     val commands: ChildCommandState = ChildCommandState(),
     val schedule: ChildScheduleState = ChildScheduleState(),
     val geofence: GeofenceConfig = GeofenceConfig(),
